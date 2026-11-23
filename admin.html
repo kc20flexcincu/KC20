@@ -246,6 +246,12 @@
   .jr-rank .n{width:26px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace;}
   .jr-rank .code{font-family:'IBM Plex Mono',monospace; font-weight:600; flex:1; word-break:break-all;}
   .jr-rank .c{font-family:'IBM Plex Mono',monospace;}
+  .cmd-group{font-family:'Oswald',sans-serif; font-weight:600; font-size:13px; letter-spacing:.04em; padding:5px 10px; margin:10px 0 6px; border-radius:4px; color:#fff; background:#6b7480;}
+  .cmd-group.iso{background:#d9731a;} .cmd-group.pk{background:#2a5f9e;}
+  .cmd-sup{display:flex; gap:6px; flex-wrap:wrap; margin-top:5px;}
+  .sup-btn{font-family:'IBM Plex Mono',monospace; font-size:11px; padding:4px 8px; border-radius:5px; border:1px solid var(--line); background:#fff; cursor:pointer; color:var(--ink-soft);}
+  .sup-btn.pk.on{background:#2a5f9e; border-color:#2a5f9e; color:#fff;} .sup-btn.iso.on{background:#d9731a; border-color:#d9731a; color:#fff;}
+  .sup-btn.pk{border-color:#2a5f9e;} .sup-btn.iso{border-color:#d9731a;}
   .subview{display:none;}
   .subview.active{display:block;}
   .mqview{display:none;}
@@ -400,7 +406,7 @@
   <div class="tag-strip"></div>
   <div id="js-error-banner" style="display:none; background:#c0392b; color:#fff; padding:10px 12px; font-size:11.5px; border-radius:6px; margin-bottom:10px; font-family:'IBM Plex Mono',monospace; white-space:pre-wrap;"></div>
   <header>
-    <h1>KC20 — ADMINISTRATION</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-06z</span>
+    <h1>KC20 — ADMINISTRATION</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-07a</span>
     <p>Identification (catalogue ChronoFlex) + emplacement physique dans le meuble à tiroirs, et suivi du stock.</p>
   </header>
 
@@ -819,7 +825,8 @@
           <label for="cmd-target" style="font-weight:600;">Stock à atteindre par référence :</label>
           <input type="text" inputmode="numeric" id="cmd-target" value="10" autocomplete="off" style="width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; font-family:'IBM Plex Mono',monospace; text-align:center;">
         </div>
-        <p class="decomp-example" style="margin:0 0 6px;">Seules les références ajoutées avec 🛒 depuis l'onglet Manques apparaissent ici. Quantité et prix sont modifiables ligne par ligne ; les prix sont des estimations indicatives (€ HT à l'unité).</p>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; flex-wrap:wrap;"><label for="cmd-hose-target" style="font-weight:600;">Flexible : stock à atteindre par DN (m) :</label><input type="text" inputmode="decimal" id="cmd-hose-target" value="50" autocomplete="off" style="width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; font-family:'IBM Plex Mono',monospace; text-align:center;"></div>
+        <p class="decomp-example" style="margin:0 0 6px;">Seules les références ajoutées avec 🛒 (onglet Manques, ou Stock &gt; Flexible) apparaissent ici. Le fournisseur (Parker ou Isoflex) se choisit sur chaque ligne ; la liste est classée par fournisseur. Quantité et prix sont modifiables ligne par ligne ; les prix sont des estimations indicatives (€ HT à l'unité).</p>
         <div id="cmd-totals"></div>
         <button type="button" id="cmd-copy-btn" class="apply-btn" style="width:100%; margin-bottom:6px;">📋 Copier la commande</button>
         <button type="button" id="cmd-xlsx-btn" class="apply-btn" style="width:100%; margin-bottom:6px;">📥 Télécharger en Excel (.xlsx)</button>
@@ -1634,7 +1641,7 @@ function hoseLevelClass(len){
   return 'green';
 }
 
-const HOSE_ISO = { '06':'2SC0000604', '08':'2SC0000805', '10':'2SC0001006', '13':'2SC0001208', '16':'2SC0001610', '20':'2SC0002012', '25':'2SC0002516' }; // Isoflex 2SC (isoflex.fr) — pas de DN32 dans la gamme
+const HOSE_ISO = { '06':'2SC0000604', '08':'2SC0000805', '10':'2SC0001006', '13':'2SC0001208', '16':'2SC0001610', '20':'2SC0002012', '25':'2SC0002516', '32':'2ST3220' }; // Isoflex 2SC (isoflex.fr) ; DN32 = 2ST/R2A 1"1/4 (gamme 2SC arrêtée à 1", R2A = peau épaisse, à dénuder)
 function hoseIso(dn){ return HOSE_ISO[dn] || '—'; }
 function renderHoseReadonly(){
   const body = document.getElementById('hose-readonly-body');
@@ -1642,9 +1649,10 @@ function renderHoseReadonly(){
   body.innerHTML = '';
   HOSE_ORDER.forEach(dn => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="code-cell">DN${dn}</td><td>462-${DN_TO_DASH[dn]} EVO</td><td>${hoseIso(dn)}</td><td>${HOSE_STATE[dn]} m</td>`;
+    tr.innerHTML = `<td class="code-cell">DN${dn} <button type="button" class="mq-order-btn" data-ref="FLEX DN${dn}" title="Ajouter à la commande" style="margin-left:6px;">🛒</button></td><td>462-${DN_TO_DASH[dn]} EVO</td><td>${hoseIso(dn)}</td><td>${HOSE_STATE[dn]} m</td>`;
     body.appendChild(tr);
   });
+  try{ refreshOrderButtons(); }catch(e){}
 }
 
 async function downloadHoseXlsx(){
@@ -1692,12 +1700,13 @@ function renderHoseTable(){
   HOSE_ORDER.forEach(dn => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td class="code-cell">DN${dn}</td>
+      <td class="code-cell">DN${dn} <button type="button" class="mq-order-btn" data-ref="FLEX DN${dn}" title="Ajouter à la commande" style="margin-left:6px;">🛒</button></td>
       <td><input type="number" min="0" step="0.01" value="${HOSE_STATE[dn]}" data-dn="${dn}" class="hose-total"></td>
       <td><div class="hose-adj"><input type="text" inputmode="decimal" autocomplete="off" placeholder="m" class="hose-qty" data-dn="${dn}"><button type="button" class="hose-adj-btn minus" data-dn="${dn}" data-sign="-1" aria-label="Retirer">−</button><button type="button" class="hose-adj-btn plus" data-dn="${dn}" data-sign="1" aria-label="Ajouter">+</button></div></td>
     `;
     body.appendChild(tr);
   });
+  try{ refreshOrderButtons(); }catch(e){}
   body.querySelectorAll('input.hose-total').forEach(inp => {
     inp.addEventListener('input', onHoseChange);
   });
@@ -4177,22 +4186,47 @@ function cmdTarget(){
   if(isNaN(t) || t < 1) t = 10;
   return t;
 }
+function cmdIsHose(ref){ return /^FLEX DN/.test(ref); }
+function cmdHoseDn(ref){ return String(ref).replace('FLEX DN', ''); }
+const PRICE_HOSE_M = {'06':6, '08':7.5, '10':9, '13':12.5, '16':16, '20':22, '25':32, '32':48}; // € HT / m, estimation
+function cmdHoseTarget(){
+  const el = document.getElementById('cmd-hose-target');
+  let t = el ? parseFloat(String(el.value).replace(',', '.')) : 50;
+  if(isNaN(t) || t < 1) t = 50;
+  return t;
+}
+function cmdCodes(ref){
+  if(cmdIsHose(ref)){ const dn = cmdHoseDn(ref); return { pk: '462-' + DN_TO_DASH[dn] + ' EVO', iso: (typeof HOSE_ISO !== 'undefined' && HOSE_ISO[dn]) || '' }; }
+  const d = dataByRef(ref); return d ? mqCodes(d) : { pk: '', iso: '' };
+}
+// Fournisseur de la ligne : choix explicite, sinon Isoflex si une réf. Isoflex existe, sinon Parker
+function cmdSupOf(ref){
+  const c = cmdCodes(ref), s = commande[ref] && commande[ref].sup;
+  if(s === 'pk' && c.pk) return 'pk';
+  if(s === 'iso' && c.iso) return 'iso';
+  return c.iso ? 'iso' : (c.pk ? 'pk' : '');
+}
+function cmdChosenCode(ref){ const c = cmdCodes(ref), s = cmdSupOf(ref); return s === 'iso' ? c.iso : (s === 'pk' ? c.pk : ''); }
+function cmdSupLabel(s){ return s === 'iso' ? 'Isoflex' : (s === 'pk' ? 'Parker' : 'Sans réf. fabricant'); }
+function cmdUnit(ref){ return cmdIsHose(ref) ? 'm' : 'u'; }
 function cmdQtyOf(ref){
   const c = commande[ref];
   if(c && c.qty !== null && c.qty !== undefined) return c.qty;
+  if(cmdIsHose(ref)) return Math.max(0, Math.round((cmdHoseTarget() - (HOSE_STATE[cmdHoseDn(ref)] || 0)) * 10) / 10);
   const s = stockState[ref] || {etagere:0, tiroir:0};
   return Math.max(0, cmdTarget() - (s.etagere + s.tiroir));
 }
 function cmdPriceOf(ref){
   const c = commande[ref];
   if(c && c.price !== null && c.price !== undefined) return c.price;
+  if(cmdIsHose(ref)) return PRICE_HOSE_M[cmdHoseDn(ref)] || 10;
   const d = dataByRef(ref);
   return d ? estPrice(d) : 0;
 }
 function cmdSave(){
   clearTimeout(cmdSaveTimer);
   cmdSaveTimer = setTimeout(async () => {
-    try{ await window.storage.set(CMD_KEY, JSON.stringify({ target: cmdTarget(), items: commande }), true); }catch(e){}
+    try{ await window.storage.set(CMD_KEY, JSON.stringify({ target: cmdTarget(), hoseTarget: cmdHoseTarget(), items: commande }), true); }catch(e){}
   }, 400);
 }
 async function loadCommande(){
@@ -4203,6 +4237,8 @@ async function loadCommande(){
       commande = (j && j.items) || {};
       const el = document.getElementById('cmd-target');
       if(el && j && j.target) el.value = j.target;
+      const eh = document.getElementById('cmd-hose-target');
+      if(eh && j && j.hoseTarget) eh.value = j.hoseTarget;
     }
   }catch(e){}
   renderCommande();
@@ -4224,51 +4260,74 @@ function cmdToggle(ref){
   cmdSave(); refreshOrderButtons(); renderCommande();
 }
 function cmdTotals(){
-  let pieces = 0, total = 0;
-  Object.keys(commande).forEach(ref => { const q = cmdQtyOf(ref); pieces += q; total += q * cmdPriceOf(ref); });
-  return { pieces, total };
+  let pieces = 0, meters = 0, total = 0; const bySup = { iso: {n:0, t:0}, pk: {n:0, t:0}, '': {n:0, t:0} };
+  Object.keys(commande).forEach(ref => {
+    const q = cmdQtyOf(ref), t = q * cmdPriceOf(ref);
+    if(cmdIsHose(ref)) meters += q; else pieces += q;
+    total += t; const g = bySup[cmdSupOf(ref)]; g.n++; g.t += t;
+  });
+  return { pieces, meters, total, bySup };
 }
 function cmdUpdateTotals(){
   const t = cmdTotals();
   const box = document.getElementById('cmd-totals');
-  if(box) box.innerHTML = cmdCount() ? `<b>${cmdCount()}</b> référence(s) · <b>${t.pieces}</b> pièce(s) · <b>≈ ${fmtEur(t.total)} HT</b> <span style="opacity:.7;">(estimation, ± 25 %)</span>` : '';
+  if(!box) return;
+  if(!cmdCount()){ box.innerHTML = ''; return; }
+  const parts = [`<b>${cmdCount()}</b> référence(s)`];
+  if(t.pieces) parts.push(`<b>${t.pieces}</b> pièce(s)`);
+  if(t.meters) parts.push(`<b>${Math.round(t.meters * 10) / 10}</b> m de flexible`);
+  parts.push(`<b>≈ ${fmtEur(t.total)} HT</b> <span style="opacity:.7;">(estimation, ± 25 %)</span>`);
+  const sup = ['iso','pk',''].filter(k => t.bySup[k].n).map(k => `${cmdSupLabel(k)} : ${t.bySup[k].n} réf. ≈ ${fmtEur(t.bySup[k].t)}`).join(' · ');
+  box.innerHTML = parts.join(' · ') + (sup ? `<div style="font-size:12px; margin-top:3px; opacity:.85;">${sup}</div>` : '');
+}
+function cmdSortedRefs(){
+  const order = { iso: 0, pk: 1, '': 2 };
+  return Object.keys(commande).sort((a, b) => (order[cmdSupOf(a)] - order[cmdSupOf(b)]) || (cmdIsHose(a) - cmdIsHose(b)) || a.localeCompare(b));
 }
 function renderCommande(){
   const list = document.getElementById('cmd-list');
   if(!list) return;
-  const refs = Object.keys(commande);
-  if(!refs.length){
-    list.innerHTML = '<div class="mq-empty">Aucune référence dans la commande.<br>Dans l’onglet Manques, appuie sur 🛒 à côté d’une référence pour l’ajouter ici.</div>';
+  if(!cmdCount()){
+    list.innerHTML = '<div class="mq-empty">Aucune référence dans la commande.<br>Dans l’onglet Manques (raccords) ou dans Stock &gt; Flexible, appuie sur 🛒 pour l’ajouter ici.</div>';
     cmdUpdateTotals(); return;
   }
   list.innerHTML = '';
-  refs.forEach(ref => {
-    const d = dataByRef(ref);
+  let lastSup = null;
+  cmdSortedRefs().forEach(ref => {
+    const sup = cmdSupOf(ref);
+    if(sup !== lastSup){
+      lastSup = sup;
+      const h = document.createElement('div');
+      h.className = 'cmd-group ' + (sup || 'none');
+      h.textContent = cmdSupLabel(sup).toUpperCase();
+      list.appendChild(h);
+    }
+    const hose = cmdIsHose(ref);
+    const c = cmdCodes(ref);
     const s = stockState[ref] || {etagere:0, tiroir:0};
-    const c = d ? mqCodes(d) : {pk:'', iso:''};
-    const codes = [];
-    if(c.pk) codes.push('Parker <b>' + c.pk + '</b>');
-    if(c.iso) codes.push('Isoflex <b>' + c.iso + '</b>');
     const q = cmdQtyOf(ref), p = cmdPriceOf(ref);
     const isEst = !(commande[ref].price !== null && commande[ref].price !== undefined);
+    const badges = [];
+    if(c.pk) badges.push(`<button type="button" class="sup-btn pk${sup === 'pk' ? ' on' : ''}" data-sup="pk">Parker <b>${escAttr(c.pk)}</b></button>`);
+    if(c.iso) badges.push(`<button type="button" class="sup-btn iso${sup === 'iso' ? ' on' : ''}" data-sup="iso">Isoflex <b>${escAttr(c.iso)}</b></button>`);
     const div = document.createElement('div');
     div.className = 'cmd-line';
     div.dataset.ref = ref;
     div.innerHTML = `
-      <div class="cmd-head"><span class="code">${escAttr(ref)}</span><button type="button" class="cmd-del" title="Retirer de la commande">✕</button></div>
-      ${codes.length ? '<div class="mq-codes">' + codes.join(' · ') + '</div>' : ''}
-      <div class="cmd-meta">Stock : étag. ${s.etagere} · tiroir ${s.tiroir} (total ${s.etagere + s.tiroir})</div>
+      <div class="cmd-head"><span class="code">${escAttr(hose ? 'Flexible DN' + cmdHoseDn(ref) : ref)}</span><button type="button" class="cmd-del" title="Retirer de la commande">✕</button></div>
+      <div class="cmd-sup">${badges.join('') || '<span style="font-size:12px; opacity:.7;">Aucune référence fabricant</span>'}</div>
+      <div class="cmd-meta">${hose ? 'Stock : ' + (HOSE_STATE[cmdHoseDn(ref)] || 0) + ' m' : 'Stock : étag. ' + s.etagere + ' · tiroir ' + s.tiroir + ' (total ' + (s.etagere + s.tiroir) + ')'}</div>
       <div class="cmd-fields">
-        <label>Qté <input type="text" inputmode="numeric" class="cmd-qty" value="${q}" autocomplete="off"></label>
+        <label>Qté${hose ? ' (m)' : ''} <input type="text" inputmode="${hose ? 'decimal' : 'numeric'}" class="cmd-qty" value="${q}" autocomplete="off"></label>
         <span>×</span>
-        <label>Prix <input type="text" inputmode="decimal" class="cmd-price" value="${p}" autocomplete="off"> €</label>
+        <label>Prix <input type="text" inputmode="decimal" class="cmd-price" value="${p}" autocomplete="off"> €${hose ? '/m' : ''}</label>
         <span>=</span><b class="cmd-sub">${fmtEur(q * p)}</b>
       </div>
       <div class="cmd-est">${isEst ? 'prix estimé' : 'prix modifié'}</div>`;
     const qi = div.querySelector('.cmd-qty'), pi = div.querySelector('.cmd-price'), sub = div.querySelector('.cmd-sub'), est = div.querySelector('.cmd-est');
     qi.addEventListener('input', () => {
-      const n = parseInt(String(qi.value).replace(/\D/g, ''), 10);
-      commande[ref].qty = isNaN(n) ? 0 : n;
+      const n = hose ? cmdParseNum(qi.value) : parseInt(String(qi.value).replace(/\D/g, ''), 10);
+      commande[ref].qty = (n === null || isNaN(n)) ? 0 : n;
       sub.textContent = fmtEur(cmdQtyOf(ref) * cmdPriceOf(ref)); cmdUpdateTotals(); cmdSave();
     });
     pi.addEventListener('input', () => {
@@ -4277,27 +4336,30 @@ function renderCommande(){
       est.textContent = n === null ? 'prix estimé' : 'prix modifié';
       sub.textContent = fmtEur(cmdQtyOf(ref) * cmdPriceOf(ref)); cmdUpdateTotals(); cmdSave();
     });
+    div.querySelectorAll('.sup-btn').forEach(b => b.addEventListener('click', () => { commande[ref].sup = b.dataset.sup; cmdSave(); renderCommande(); }));
     div.querySelector('.cmd-del').addEventListener('click', () => cmdToggle(ref));
     list.appendChild(div);
   });
   cmdUpdateTotals();
 }
 function cmdCopy(){
-  const refs = Object.keys(commande);
-  const lines = refs.map(ref => {
-    const d = dataByRef(ref), s = stockState[ref] || {etagere:0, tiroir:0};
-    const c = d ? mqCodes(d) : {pk:'', iso:''};
+  const lines = []; let lastSup = null;
+  cmdSortedRefs().forEach(ref => {
+    const sup = cmdSupOf(ref);
+    if(sup !== lastSup){ lastSup = sup; if(lines.length) lines.push(''); lines.push('=== ' + cmdSupLabel(sup).toUpperCase() + ' ==='); }
+    const hose = cmdIsHose(ref), s = stockState[ref] || {etagere:0, tiroir:0};
     const q = cmdQtyOf(ref), p = cmdPriceOf(ref);
-    return [ref, c.pk ? 'Parker ' + c.pk : '', c.iso ? 'Isoflex ' + c.iso : '', 'stock ' + (s.etagere + s.tiroir), 'COMMANDER ' + q, '~' + p + ' €/u = ~' + (Math.round(q * p * 100) / 100) + ' €'].filter(Boolean).join(' | ');
+    lines.push([cmdChosenCode(ref), hose ? 'Flexible DN' + cmdHoseDn(ref) : ref, hose ? 'stock ' + (HOSE_STATE[cmdHoseDn(ref)] || 0) + ' m' : 'stock ' + (s.etagere + s.tiroir), 'COMMANDER ' + q + (hose ? ' m' : ''), '~' + p + (hose ? ' €/m' : ' €/u') + ' = ~' + (Math.round(q * p * 100) / 100) + ' €'].filter(Boolean).join(' | '));
   });
   const t = cmdTotals();
-  if(lines.length) lines.push('', 'Total : ' + t.pieces + ' pièce(s), environ ' + Math.round(t.total) + ' € HT (estimation).');
+  if(lines.length) lines.push('', 'Total : ' + (t.pieces ? t.pieces + ' pièce(s)' : '') + (t.pieces && t.meters ? ' + ' : '') + (t.meters ? Math.round(t.meters * 10) / 10 + ' m de flexible' : '') + ', environ ' + Math.round(t.total) + ' € HT (estimation).');
   const txt = lines.length ? lines.join('\n') : 'Commande vide.';
   const b = document.getElementById('cmd-copy-btn');
   const done = () => { const o = b.textContent; b.textContent = '✓ Copié'; setTimeout(() => { b.textContent = o; }, 2000); };
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done, () => { window.prompt('Copie la commande :', txt); }); }
   else { window.prompt('Copie la commande :', txt); }
 }
+
 // ---------- Export Excel de la commande (xlsx minimal, sans bibliothèque) ----------
 function xlCrc32(u8){
   let c, crc = 0xFFFFFFFF;
@@ -4325,27 +4387,34 @@ function xlZip(files){ // files: [{name, data(string)}] — ZIP sans compression
 }
 function xlEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function cmdExportXlsx(){
-  const refs = Object.keys(commande);
+  const refs = cmdSortedRefs();
   if(!refs.length){ alert('La commande est vide.'); return; }
   const rows = refs.map(ref => {
-    const d = dataByRef(ref), s = stockState[ref] || {etagere:0, tiroir:0};
-    const c = d ? mqCodes(d) : {pk:'', iso:''};
-    return [ref, d ? d.cat : '', c.pk || '', c.iso || '', (s.etagere|0) + (s.tiroir|0), cmdQtyOf(ref), cmdPriceOf(ref)];
+    const hose = cmdIsHose(ref), d = dataByRef(ref), s = stockState[ref] || {etagere:0, tiroir:0};
+    const c = cmdCodes(ref);
+    return [cmdSupLabel(cmdSupOf(ref)), cmdChosenCode(ref), hose ? 'Flexible DN' + cmdHoseDn(ref) : ref, hose ? 'Flexible' : (d ? d.cat : ''), c.pk || '', c.iso || '', hose ? (HOSE_STATE[cmdHoseDn(ref)] || 0) : (s.etagere|0) + (s.tiroir|0), cmdQtyOf(ref), hose ? 'm' : 'pièce', cmdPriceOf(ref)];
   });
-  const head = ['Référence', 'Famille', 'Réf. Parker', 'Réf. Isoflex', 'Stock actuel', 'Quantité à commander', 'Prix unitaire estimé (€ HT)', 'Total estimé (€ HT)'];
+  const head = ['Fournisseur', 'Réf. à commander', 'Référence appli', 'Famille', 'Réf. Parker', 'Réf. Isoflex', 'Stock actuel', 'Quantité à commander', 'Unité', 'Prix unitaire estimé (€ HT)', 'Total estimé (€ HT)'];
   const col = i => String.fromCharCode(65 + i);
   const txt = (r, i, v, st) => `<c r="${col(i)}${r}" t="inlineStr"${st ? ' s="' + st + '"' : ''}><is><t xml:space="preserve">${xlEsc(v)}</t></is></c>`;
   const num = (r, i, v, st) => `<c r="${col(i)}${r}"${st ? ' s="' + st + '"' : ''}><v>${v}</v></c>`;
   let x = '<row r="1">' + head.map((h, i) => txt(1, i, h, 1)).join('') + '</row>';
   rows.forEach((r, k) => {
     const n = k + 2;
-    x += `<row r="${n}">` + txt(n, 0, r[0]) + txt(n, 1, r[1]) + txt(n, 2, r[2]) + txt(n, 3, r[3]) + num(n, 4, r[4]) + num(n, 5, r[5]) + num(n, 6, r[6], 2) + `<c r="H${n}" s="2"><f>F${n}*G${n}</f><v>${Math.round(r[5] * r[6] * 100) / 100}</v></c></row>`;
+    x += `<row r="${n}">` + txt(n, 0, r[0]) + txt(n, 1, r[1]) + txt(n, 2, r[2]) + txt(n, 3, r[3]) + txt(n, 4, r[4]) + txt(n, 5, r[5]) + num(n, 6, r[6]) + num(n, 7, r[7]) + txt(n, 8, r[8]) + num(n, 9, r[9], 2) + `<c r="K${n}" s="2"><f>H${n}*J${n}</f><v>${Math.round(r[7] * r[9] * 100) / 100}</v></c></row>`;
   });
-  const last = rows.length + 1, tr = last + 1;
-  const tot = rows.reduce((a, r) => a + r[5] * r[6], 0), pcs = rows.reduce((a, r) => a + r[5], 0);
-  x += `<row r="${tr}">` + txt(tr, 0, 'TOTAL', 1) + `<c r="F${tr}" s="1"><f>SUM(F2:F${last})</f><v>${pcs}</v></c><c r="H${tr}" s="3"><f>SUM(H2:H${last})</f><v>${Math.round(tot * 100) / 100}</v></c></row>`;
-  x += `<row r="${tr + 2}">` + txt(tr + 2, 0, 'Prix = estimation indicative (± 25 %), modifiable dans l\'appli. Stock cible : ' + cmdTarget() + ' par référence.') + '</row>';
-  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="26" customWidth="1"/><col min="2" max="2" width="14" customWidth="1"/><col min="3" max="4" width="18" customWidth="1"/><col min="5" max="6" width="14" customWidth="1"/><col min="7" max="8" width="20" customWidth="1"/></cols><sheetData>' + x + '</sheetData></worksheet>';
+  const last = rows.length + 1;
+  const tot = rows.reduce((a, r) => a + r[7] * r[9], 0);
+  const sumIf = lab => rows.filter(r => r[0] === lab).reduce((a, r) => a + r[7] * r[9], 0);
+  let rr = last + 1;
+  x += `<row r="${rr}">` + txt(rr, 0, 'TOTAL', 1) + `<c r="K${rr}" s="3"><f>SUM(K2:K${last})</f><v>${Math.round(tot * 100) / 100}</v></c></row>`;
+  ['Isoflex', 'Parker'].forEach(lab => {
+    rr++;
+    x += `<row r="${rr}">` + txt(rr, 0, 'dont ' + lab) + `<c r="K${rr}" s="2"><f>SUMIF(A2:A${last},"${lab}",K2:K${last})</f><v>${Math.round(sumIf(lab) * 100) / 100}</v></c></row>`;
+  });
+  rr += 2;
+  x += `<row r="${rr}">` + txt(rr, 0, 'Prix = estimation indicative (± 25 %), modifiable dans l\'appli. Stock cible : ' + cmdTarget() + ' par référence ; flexible : ' + cmdHoseTarget() + ' m par DN.') + '</row>';
+  const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="14" customWidth="1"/><col min="2" max="3" width="26" customWidth="1"/><col min="4" max="6" width="16" customWidth="1"/><col min="7" max="9" width="14" customWidth="1"/><col min="10" max="11" width="22" customWidth="1"/></cols><sheetData>' + x + '</sheetData></worksheet>';
   const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE5EE"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="164" fontId="1" fillId="2" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"/></cellXfs></styleSheet>';
   const files = [
     { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
@@ -4371,6 +4440,7 @@ function cmdAddAllLow(){
     const s = stockState[d.ref];
     if((s.etagere + s.tiroir) <= LOW_THRESHOLD && !commande[d.ref]){ commande[d.ref] = { qty: null, price: null }; n++; }
   });
+  HOSE_ORDER.forEach(dn => { if((HOSE_STATE[dn] || 0) < HOSE_LOW && !commande['FLEX DN' + dn]){ commande['FLEX DN' + dn] = { qty: null, price: null }; n++; } });
   cmdSave(); refreshOrderButtons(); renderCommande();
   const b = document.getElementById('mq-add-all-btn');
   const o = b.dataset.label || b.textContent; b.dataset.label = o;
@@ -4388,6 +4458,7 @@ document.getElementById('cmd-clear-btn').addEventListener('click', () => {
   if(confirm('Vider toute la commande (' + cmdCount() + ' référence(s)) ?')){ commande = {}; cmdSave(); refreshOrderButtons(); renderCommande(); }
 });
 document.getElementById('cmd-target').addEventListener('input', () => { renderCommande(); cmdSave(); });
+document.getElementById('cmd-hose-target').addEventListener('input', () => { renderCommande(); cmdSave(); });
 
 loadStock();
 loadHoseStock();
