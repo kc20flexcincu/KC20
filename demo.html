@@ -406,7 +406,7 @@
   <div class="tag-strip"></div>
   <div id="js-error-banner" style="display:none; background:#c0392b; color:#fff; padding:10px 12px; font-size:11.5px; border-radius:6px; margin-bottom:10px; font-family:'IBM Plex Mono',monospace; white-space:pre-wrap;"></div>
   <header>
-    <h1>KC20 FLEXIBLE AIGLE — DÉMO</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-07a</span>
+    <h1>KC20 FLEXIBLE AIGLE — DÉMO</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-07c</span>
     <p>Identification (catalogue ChronoFlex) + emplacement physique dans le meuble à tiroirs, et suivi du stock.</p>
   </header>
 
@@ -740,6 +740,7 @@
       <div class="stock-subnav">
         <button class="stockcat-btn active" data-cat="raccords">Raccords</button>
         <button class="stockcat-btn" data-cat="flexible">Flexible</button>
+        <button class="stockcat-btn" data-cat="commande">Commande</button>
       </div>
 
       <div id="cat-raccords" class="stockcat-view active">
@@ -751,7 +752,6 @@
         <button class="subtab-btn" data-sub="addremove">Ajouter / Enlever</button>
         <button class="subtab-btn" data-sub="transfer">Transvaser</button>
         <button class="subtab-btn" data-sub="manques">Manques</button>
-        <button class="subtab-btn" data-sub="commande">Commande</button>
       </div>
 
       <div id="sub-consult" class="subview active">
@@ -820,20 +820,6 @@
         <div id="tr-detail"></div>
       </div>
 
-      <div id="sub-commande" class="subview">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; flex-wrap:wrap;">
-          <label for="cmd-target" style="font-weight:600;">Stock à atteindre par référence :</label>
-          <input type="text" inputmode="numeric" id="cmd-target" value="10" autocomplete="off" style="width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; font-family:'IBM Plex Mono',monospace; text-align:center;">
-        </div>
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; flex-wrap:wrap;"><label for="cmd-hose-target" style="font-weight:600;">Flexible : stock à atteindre par DN (m) :</label><input type="text" inputmode="decimal" id="cmd-hose-target" value="50" autocomplete="off" style="width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; font-family:'IBM Plex Mono',monospace; text-align:center;"></div>
-        <p class="decomp-example" style="margin:0 0 6px;">Seules les références ajoutées avec 🛒 (onglet Manques, ou Stock &gt; Flexible) apparaissent ici. Le fournisseur (Parker ou Isoflex) se choisit sur chaque ligne ; la liste est classée par fournisseur. Quantité et prix sont modifiables ligne par ligne ; les prix sont des estimations indicatives (€ HT à l'unité).</p>
-        <div id="cmd-totals"></div>
-        <button type="button" id="cmd-copy-btn" class="apply-btn" style="width:100%; margin-bottom:6px;">📋 Copier la commande</button>
-        <button type="button" id="cmd-xlsx-btn" class="apply-btn" style="width:100%; margin-bottom:6px;">📥 Télécharger en Excel (.xlsx)</button>
-        <button type="button" id="cmd-clear-btn" class="apply-btn" style="width:100%; margin-bottom:10px; background:#fff; color:#b02a2a; border:1px solid var(--line);">Vider la commande</button>
-        <div id="cmd-list"></div>
-      </div>
-
       <div id="sub-manques" class="subview">
       <div class="fam-dd" id="mq-fam-dd" style="margin-bottom:10px;">
         <button type="button" class="fam-dd-btn" id="mq-fam-dd-btn">
@@ -862,6 +848,22 @@
     </div>
 
       <span class="save-note" id="save-note" style="display:block; text-align:right; margin-top:6px;">Enregistré ✓</span>
+      </div>
+
+      <div id="cat-commande" class="stockcat-view">
+      <div id="sub-commande">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; flex-wrap:wrap;">
+          <label for="cmd-target" style="font-weight:600;">Stock à atteindre par référence :</label>
+          <input type="text" inputmode="numeric" id="cmd-target" value="10" autocomplete="off" style="width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; font-family:'IBM Plex Mono',monospace; text-align:center;">
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px; font-size:13px; flex-wrap:wrap;"><label for="cmd-hose-target" style="font-weight:600;">Flexible : stock à atteindre par DN (m) :</label><input type="text" inputmode="decimal" id="cmd-hose-target" value="50" autocomplete="off" style="width:64px; padding:6px 8px; border:1px solid var(--line); border-radius:5px; font-family:'IBM Plex Mono',monospace; text-align:center;"></div>
+        <p class="decomp-example" style="margin:0 0 6px;">Seules les références ajoutées avec 🛒 (onglet Manques, ou Stock &gt; Flexible) apparaissent ici. Le fournisseur (Parker ou Isoflex) se choisit sur chaque ligne ; la liste est classée par fournisseur. Quantité et prix sont modifiables ligne par ligne ; les prix sont des estimations indicatives (€ HT à l'unité).</p>
+        <div id="cmd-totals"></div>
+        <button type="button" id="cmd-copy-btn" class="apply-btn" style="width:100%; margin-bottom:6px;">📋 Copier la commande</button>
+        <button type="button" id="cmd-xlsx-btn" class="apply-btn" style="width:100%; margin-bottom:6px;">📥 Télécharger en Excel (.xlsx)</button>
+        <button type="button" id="cmd-clear-btn" class="apply-btn" style="width:100%; margin-bottom:10px; background:#fff; color:#b02a2a; border:1px solid var(--line);">Vider la commande</button>
+        <div id="cmd-list"></div>
+      </div>
       </div>
 
       <div id="cat-flexible" class="stockcat-view">
@@ -2358,12 +2360,14 @@ function refsMetaHtml(ref){
   const parts = [];
   if(pk) parts.push('Parker ' + pk);
   if(iso) parts.push('ISOFLEX ' + iso);
+  else if(typeof ISO_NONE_SET !== 'undefined' && ISO_NONE_SET[ref]) parts.push('ISOFLEX : pas d\u2019équivalent au catalogue');
   return parts.length ? parts.join(' · ') : 'Aucune référence fabricant';
 }
 function parkerRefLinkHtml(pref){
   if(!pref) return '';
   if(/^ISOFLEX\s/i.test(pref)){
     const code = pref.replace(/^ISOFLEX\s+/i, '');
+    if(/^[LF](UMM|CMM|TM|CXM|UMCL|BAGU|ECRO|OBTM|UMMT|UMFG)/.test(code)){ return `<div class="parker-link"><a href="https://www.isoflex.fr/nos-produits/hydraulique/raccords-a-bagues/" target="_blank" rel="noopener" onclick="event.stopPropagation();">🔗 ISOFLEX « ${code} » — page Raccords à bagues →</a></div>`; }
     const base = 'https://www.isoflex.fr/nos-produits/hydraulique/embouts-douilles-a-sertir/';
     const ISO_PAGES = [
       [/^(SEMAL|SFCAL|SEMAS|SFCAS|SMDI|SFDI|STMP)/, 'embouts-standards/embouts-din/', 'Embouts DIN'],
@@ -3633,6 +3637,14 @@ PK_FULL_MAP.forEach(([ref, pref]) => { PK_FULL_LOOKUP[ref] = pref; });
 const ISO_LOOKUP = {};
 ISO_FULL_MAP.forEach(([ref, code]) => { ISO_LOOKUP[ref] = code; });
 
+// --- Équivalents Isoflex ajoutés (lus sur isoflex.fr) ---
+const ISO_EXTRA = {"JSAT206": "DSND0604", "JSAT208": "DSND0805", "JSAT210": "DSND1006", "JSAT213": "DSND1208", "JSAT216": "DSND1610", "JSAT220": "DSND2012", "JSAT225": "DSND2516", "JSAT232": "DSND3220", "UM 28/33X2 CYL L NU": "LUMMT02833", "UM 8/12X1.5 CYL L NU": "LUMMT00812", "UM 10/14X1.5 CYL L NU": "LUMMT01014", "UM 12/16X1.5 CYL L NU": "LUMMT01216", "UM 15/18X1.5 CYL L NU": "LUMMT01518", "UM 18/22X1.5 CYL L NU": "LUMMT01822", "UM 22/26X1.5 CYL L NU": "LUMMT02226", "UM 6/12X1.5 CYL L NU": "LUMMT00612", "UM 8/14X1.5 CYL S NU": "FUMMT00814", "UM 10/16X1.5 CYL S NU": "FUMMT01016", "UM 12/18X1.5 CYL S NU": "FUMMT01218", "UM 14/20X1.5 CYL S NU": "FUMMT01420", "UM 16/22X1.5 CYL S NU": "FUMMT01622", "UM 20/27X2 CYL S NU": "FUMMT02027", "UM 25/33X2 CYL S NU": "FUMMT02533", "UM 30/42X2 CYL S NU": "FUMMT03042", "UM 38/48X2 CYL S NU": "FUMMT03848", "UF 6/8X13 CYL L NU": "LUMFG00604", "UF 8/8X13 CYL L NU": "LUMFG00804", "UF 10/8X13 CYL L NU": "LUMFG01004", "UF 12/12X17 CYL L NU": "LUMFG01206", "UF 15/15X21 CYL L NU": "LUMFG01508", "UF 18/15X21 CYL L NU": "LUMFG01808", "UF 22/20X27 CYL L NU": "LUMFG02212", "UF 28/26X34 CYL L NU": "LUMFG02816", "UF 35/34X41 CYL L NU": "LUMFG03520", "UF 42/40X49 CYL L NU": "LUMFG04224", "CE 8L": "LCMM000008", "CE 10L": "LCMM000010", "CE 12L": "LCMM000012", "CE 15L": "LCMM000015", "CE 18L": "LCMM000018", "CE 22L": "LCMM000022", "CE 28L": "LCMM000028", "UD 8S": "FUMM000008", "UD 10S": "FUMM000010", "UD 12S": "FUMM000012", "UD 14S": "FUMM000014", "UD 16S": "FUMM000016", "UD 20S": "FUMM000020", "UD 25S": "FUMM000025", "UD 38S": "FUMM000038", "T 8L": "LTM0000008", "T 10L": "LTM0000010", "T 12L": "LTM0000012", "T 15L": "LTM0000015", "T 18L": "LTM0000018", "T 22L": "LTM0000022", "T 28L": "LTM0000028", "CX 8L": "LCXM000008", "CX 10L": "LCXM000010", "CX 12L": "LCXM000012", "CX 15L": "LCXM000015", "CX 18L": "LCXM000018", "CX 22L": "LCXM000022", "CX 28L": "LCXM000028", "CX 8S": "FCXM000008", "CX 10S": "FCXM000010", "CX 12S": "FCXM000012", "CX 14S": "FCXM000014", "CX 16S": "FCXM000016", "CX 20S": "FCXM000020", "CX 25S": "FCXM000025", "CX 38S": "FCXM000038", "OBM 8": "LOBTM00008", "OBM 10": "LOBTM00010", "OBM 12": "LOBTM00012", "OBM 15": "LOBTM00015", "OBM 18": "LOBTM00018", "OBM 22": "LOBTM00022", "B 8L": "LBAGU00008", "E 8L": "LECRO00008", "B 10L": "LBAGU00010", "E 10L": "LECRO00010", "B 12L": "LBAGU00012", "E 12L": "LECRO00012", "B 15L": "LBAGU00015", "E 15L": "LECRO00015", "B 18L": "LBAGU00018", "E 18L": "LECRO00018", "B 22L": "LBAGU00022", "E 22L": "LECRO00022", "B 28L": "LBAGU00028", "E 28L": "LECRO00028", "B 8S": "LBAGU00008", "E 8S": "FECRO00008", "B 10S": "LBAGU00010", "E 10S": "FECRO00010", "B 12S": "LBAGU00012", "E 12S": "FECRO00012", "E 14S": "FECRO00014", "E 16S": "FECRO00016", "E 20S": "FECRO00020", "E 25S": "FECRO00025", "E 38S": "FECRO00038", "UD 6S": "FUMM000006", "UD 30S": "FUMM000030", "CE 6L": "LCMM000006", "CE 35L": "LCMM000035", "CE 42L": "LCMM000042", "T 6L": "LTM0000006", "T 35L": "LTM0000035", "T 42L": "LTM0000042", "CX 6L": "LCXM000006", "CX 35L": "LCXM000035", "CX 42L": "LCXM000042", "CX 6S": "FCXM000006", "CX 30S": "FCXM000030", "B 6L": "LBAGU00006", "B 35L": "LBAGU00035", "B 42L": "LBAGU00042", "B 6S": "LBAGU00006", "E 6L": "LECRO00006", "E 35L": "LECRO00035", "E 42L": "LECRO00042", "E 6S": "FECRO00006", "E 30S": "FECRO00030", "UDC 6L": "LUMCL00006", "UDC 42L": "LUMCL00042", "CP10 FBSP-DH 3/8 90": "SFBSP90606"};
+const ISO_NONE = ["CS13 FJ 9/16 90", "CP13 FJ 9/16 90", "CS10 FJ 7/16 90", "CP10 FJ 7/16 90", "CS10 MJ 7/16", "CP10 MJ 7/16", "CS25 ETCAOL 22", "CP25 ETCAOL 22", "CS25 ETCAOL 22 90", "CP25 ETCAOL 22 90", "CS25 ETCAOL 22 45", "CP25 ETCAOL 22 45", "CS20 ETCAOL 28 90", "CP20 ETCAOL 28 90", "CS20 ETCAOL 28 45", "CP20 ETCAOL 28 45", "CS20 ETCAOL 18 90", "CP20 ETCAOL 18 90", "CS20 ETCAOL 18 45", "CP20 ETCAOL 18 45", "CS16 ETCAOL 15 45", "CP16 ETCAOL 15 45", "CS10 ETCAOL 18", "CP10 ETCAOL 18", "CS10 ETCAOL 8", "CP10 ETCAOL 8", "CS20 ETCAOS 30 90", "CS20 ETCAOS 30 45", "CS20 ETCAOS 16", "CS20 ETCAOS 12", "CS16 ETCAOS 25 90", "CP16 ETCAOS 25 90", "CS13 ETCAOS 12 90", "CS10 ETCAOS 8", "CP10 ETCAOS 8", "CS08 ETCAOS 16", "CP08 ETCAOS 16", "CS08 ETCAOS 14", "CP08 ETCAOS 14", "CS06 ETCAOS 14", "CP06 ETCAOS 14", "CS20 EMAS 16", "CP20 EMAS 16", "CS13 EMAS 12", "CP13 EMAS 12", "CS08 EMAS 16", "CP08 EMAS 16", "CS08 EMAS 14", "CP08 EMAS 14", "CP32 ETCAOL 28", "CP32 ETCAOL 28 90"];
+Object.keys(ISO_EXTRA).forEach(ref => { if(!ISO_LOOKUP[ref]) ISO_LOOKUP[ref] = ISO_EXTRA[ref]; });
+const ISO_NONE_SET = {}; ISO_NONE.forEach(ref => { ISO_NONE_SET[ref] = true; });
+// Un CP (Parker préserti) n'a pas de code Isoflex propre : l'équivalent Isoflex est celui du corps seul (CS) de même taille
+DATA.forEach(d => { if(/^CP/.test(d.ref) && !ISO_LOOKUP[d.ref] && !ISO_NONE_SET[d.ref]){ const cs = 'CS' + d.ref.slice(2); if(ISO_LOOKUP[cs]) ISO_LOOKUP[d.ref] = ISO_LOOKUP[cs]; } });
+
 // Préfixe Parker -> code-lettre famille (voir glossaire Parker)
 const PK_PREFIX_TO_FAMILY = [
   ['10348', 'AGJ'], ['10648', 'DKJ'], ['13748', 'DKJ 45°'], ['13948', 'DKJ 90°'], ['13V48', 'DKJ 45°'], ['13W48', 'DKJ 90°'], ['16848', 'DKJ'],
@@ -4113,7 +4125,8 @@ function cmdSupOf(ref){
   const c = cmdCodes(ref), s = commande[ref] && commande[ref].sup;
   if(s === 'pk' && c.pk) return 'pk';
   if(s === 'iso' && c.iso) return 'iso';
-  return c.iso ? 'iso' : (c.pk ? 'pk' : '');
+  if(c.iso && (!c.pk || /^CS/.test(ref) || cmdIsHose(ref))) return 'iso';
+  return c.pk ? 'pk' : (c.iso ? 'iso' : '');
 }
 function cmdChosenCode(ref){ const c = cmdCodes(ref), s = cmdSupOf(ref); return s === 'iso' ? c.iso : (s === 'pk' ? c.pk : ''); }
 function cmdSupLabel(s){ return s === 'iso' ? 'Isoflex' : (s === 'pk' ? 'Parker' : 'Sans réf. fabricant'); }
@@ -4161,7 +4174,7 @@ function refreshOrderButtons(){
     b.textContent = on ? '✓' : '🛒';
     b.title = on ? 'Retirer de la commande' : 'Ajouter à la commande';
   });
-  const nb = document.querySelector('.subtab-btn[data-sub="commande"]');
+  const nb = document.querySelector('.stockcat-btn[data-cat="commande"]');
   if(nb) nb.textContent = 'Commande' + (cmdCount() ? ' (' + cmdCount() + ')' : '');
 }
 function cmdToggle(ref){
