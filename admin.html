@@ -400,7 +400,7 @@
   <div class="tag-strip"></div>
   <div id="js-error-banner" style="display:none; background:#c0392b; color:#fff; padding:10px 12px; font-size:11.5px; border-radius:6px; margin-bottom:10px; font-family:'IBM Plex Mono',monospace; white-space:pre-wrap;"></div>
   <header>
-    <h1>KC20 — ADMINISTRATION</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-06y</span>
+    <h1>KC20 — ADMINISTRATION</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-06z</span>
     <p>Identification (catalogue ChronoFlex) + emplacement physique dans le meuble à tiroirs, et suivi du stock.</p>
   </header>
 
@@ -873,7 +873,7 @@
           <button type="button" id="hose-download-btn" class="apply-btn" style="width:100%; margin-bottom:10px;">⬇ Télécharger le tableau (Excel)</button>
           <div class="table-scroll">
             <table>
-              <thead><tr><th>DN</th><th>Référence Parker</th><th>Longueur totale (m)</th></tr></thead>
+              <thead><tr><th>DN</th><th>Réf. Parker</th><th>Réf. Isoflex</th><th>Longueur totale (m)</th></tr></thead>
               <tbody id="hose-readonly-body"></tbody>
             </table>
           </div>
@@ -1634,34 +1634,36 @@ function hoseLevelClass(len){
   return 'green';
 }
 
+const HOSE_ISO = { '06':'2SC0000604', '08':'2SC0000805', '10':'2SC0001006', '13':'2SC0001208', '16':'2SC0001610', '20':'2SC0002012', '25':'2SC0002516' }; // Isoflex 2SC (isoflex.fr) — pas de DN32 dans la gamme
+function hoseIso(dn){ return HOSE_ISO[dn] || '—'; }
 function renderHoseReadonly(){
   const body = document.getElementById('hose-readonly-body');
   if(!body) return;
   body.innerHTML = '';
   HOSE_ORDER.forEach(dn => {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td class="code-cell">DN${dn}</td><td>462-${DN_TO_DASH[dn]} EVO</td><td>${HOSE_STATE[dn]} m</td>`;
+    tr.innerHTML = `<td class="code-cell">DN${dn}</td><td>462-${DN_TO_DASH[dn]} EVO</td><td>${hoseIso(dn)}</td><td>${HOSE_STATE[dn]} m</td>`;
     body.appendChild(tr);
   });
 }
 
 async function downloadHoseXlsx(){
-  const header = ['Appelation ChronoFlex', 'DN (standard)', 'Reference Parker', 'Longueur totale (m)'];
+  const header = ['Appelation ChronoFlex', 'DN (standard)', 'Reference Parker', 'Reference Isoflex', 'Longueur totale (m)'];
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('Flexible');
   sheet.addRow(header);
   sheet.getRow(1).font = { bold: true };
   HOSE_ORDER.forEach(dn => {
     const len = HOSE_STATE[dn];
-    const row = sheet.addRow([`Flexible DN${dn} (EN857 2SC)`, `DN${dn}`, `462-${DN_TO_DASH[dn]} EVO`, len]);
+    const row = sheet.addRow([`Flexible DN${dn} (EN857 2SC)`, `DN${dn}`, `462-${DN_TO_DASH[dn]} EVO`, hoseIso(dn), len]);
     const level = hoseLevelClass(len);
     const fill = level === 'red' ? 'FFF8696B' : level === 'yellow' ? 'FFFFEB84' : 'FF63BE7B';
-    row.getCell(4).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
+    row.getCell(5).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fill } };
   });
   header.forEach((h, colIdx) => {
     let maxLen = String(h).length;
     HOSE_ORDER.forEach(dn => {
-      const vals = [`Flexible DN${dn} (EN857 2SC)`, `DN${dn}`, `462-${DN_TO_DASH[dn]} EVO`, String(HOSE_STATE[dn])];
+      const vals = [`Flexible DN${dn} (EN857 2SC)`, `DN${dn}`, `462-${DN_TO_DASH[dn]} EVO`, hoseIso(dn), String(HOSE_STATE[dn])];
       const len = vals[colIdx].length;
       if(len > maxLen) maxLen = len;
     });
