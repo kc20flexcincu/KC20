@@ -406,7 +406,7 @@
   <div class="tag-strip"></div>
   <div id="js-error-banner" style="display:none; background:#c0392b; color:#fff; padding:10px 12px; font-size:11.5px; border-radius:6px; margin-bottom:10px; font-family:'IBM Plex Mono',monospace; white-space:pre-wrap;"></div>
   <header>
-    <h1>KC20 — ADMINISTRATION</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-07c</span>
+    <h1>KC20 — ADMINISTRATION</h1><span id="app-version" style="font-size:10px; opacity:.6; flex:none; font-family:'IBM Plex Mono',monospace;">v2026-09-07d</span>
     <p>Identification (catalogue ChronoFlex) + emplacement physique dans le meuble à tiroirs, et suivi du stock.</p>
   </header>
 
@@ -936,7 +936,9 @@
           <p class="decomp-title">4. Observations</p>
           <textarea id="jr-obs" rows="3" style="width:100%; font-family:inherit; padding:8px; border:1px solid var(--line); border-radius:5px;" placeholder="Remarques libres (circuit, pression, essai, défaut constaté…)"></textarea>
         </div>
+        <p id="jr-edit-banner" class="decomp-example" style="display:none; margin:0 0 8px; padding:8px; background:#fff3d6; border-radius:5px;">✏️ Modification d'un enregistrement : le stock est réajusté à l'enregistrement.</p>
         <button type="button" id="jr-save" class="apply-btn" style="width:100%;">✅ Enregistrer et déduire du stock</button>
+        <button type="button" id="jr-cancel" class="apply-btn" style="width:100%; margin-top:6px; display:none;">Annuler la modification</button>
         <p id="jr-msg" class="decomp-example" style="margin:8px 0 0;"></p>
       </div>
 
@@ -4480,6 +4482,7 @@ loadCommande();
 // ---------- Journal des flexibles fabriqués ----------
 const JR_KEY = 'journal-v1';
 let journal = { entries: [] };
+let jrEditId = null;
 let jrFits = {};      // ref -> quantité en cours de saisie
 let jrOrderDesc = true;
 function jrEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
@@ -4512,6 +4515,44 @@ function jrTake(ref, n){
   s.etagere = (s.etagere|0) - fromEt;
   return { tiroir: fromTi, etagere: fromEt, manque: n - fromTi - fromEt };
 }
+function jrEditEntry(){ return jrEditId ? journal.entries.find(e => e.id === jrEditId) : null; }
+function jrBonus(ref){ const e = jrEditEntry(); if(!e) return 0; const f = (e.fittings || []).find(x => x.ref === ref); return f && f.taken ? (f.taken.tiroir|0) + (f.taken.etagere|0) : 0; }
+function jrRestore(e){
+  (e.fittings || []).forEach(f => {
+    const s = stockState[f.ref] || (stockState[f.ref] = {etagere:0, tiroir:0});
+    s.tiroir = (s.tiroir|0) + (f.taken ? f.taken.tiroir : 0);
+    s.etagere = (s.etagere|0) + (f.taken ? f.taken.etagere : 0);
+  });
+  if(e.hose && e.hose.dn){ HOSE_STATE[e.hose.dn] = Math.round(((HOSE_STATE[e.hose.dn] || 0) + (e.hose.taken != null ? e.hose.taken : e.hose.len)) * 100) / 100; saveHoseStock(); }
+}
+function jrSetEditUi(on){
+  document.getElementById('jr-save').textContent = on ? '💾 Enregistrer les modifications' : '✅ Enregistrer et déduire du stock';
+  document.getElementById('jr-cancel').style.display = on ? 'block' : 'none';
+  document.getElementById('jr-edit-banner').style.display = on ? 'block' : 'none';
+}
+function jrResetForm(){
+  jrEditId = null; jrFits = {};
+  ['jr-hose-len','jr-search','jr-obs','jr-atelier','jr-machine'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('jr-hose-dn').value = '';
+  document.getElementById('jr-date').value = jrToday();
+  jrSetEditUi(false); jrRenderPicker(); jrRenderFits(); jrRenderHoseInfo();
+}
+function jrStartEdit(id){
+  const e = journal.entries.find(x => x.id === id); if(!e) return;
+  jrEditId = id;
+  document.getElementById('jr-date').value = e.date || jrToday();
+  document.getElementById('jr-atelier').value = e.atelier || '';
+  document.getElementById('jr-machine').value = e.machine || '';
+  document.getElementById('jr-obs').value = e.obs || '';
+  document.getElementById('jr-hose-dn').value = e.hose && e.hose.dn ? e.hose.dn : '';
+  document.getElementById('jr-hose-len').value = e.hose && e.hose.dn ? String(e.hose.len).replace('.', ',') : '';
+  document.getElementById('jr-search').value = '';
+  jrFits = {}; (e.fittings || []).forEach(x => { jrFits[x.ref] = x.qty; });
+  document.getElementById('jr-msg').textContent = '';
+  jrSetEditUi(true); jrRenderPicker(); jrRenderFits(); jrRenderHoseInfo();
+  const t = document.querySelector('.jrtab-btn[data-jr="new"]'); if(t) t.click();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 function jrFillLists(){
   const uniq = k => Array.from(new Set(journal.entries.map(e => e[k]).filter(Boolean)));
   document.getElementById('jr-atelier-list').innerHTML = uniq('atelier').map(v => `<option value="${escAttr(v)}">`).join('');
@@ -4522,7 +4563,8 @@ function jrRenderHoseInfo(){
   const info = document.getElementById('jr-hose-info');
   if(!dn){ info.textContent = ''; return; }
   const len = jrNum(document.getElementById('jr-hose-len').value);
-  const have = HOSE_STATE[dn] || 0;
+  const eh = jrEditEntry();
+  const have = (HOSE_STATE[dn] || 0) + (eh && eh.hose && eh.hose.dn === dn ? (eh.hose.taken != null ? eh.hose.taken : eh.hose.len) : 0);
   info.textContent = 'Stock DN' + dn + ' : ' + (Math.round(have*100)/100) + ' m' + (len > 0 ? ' → après : ' + (Math.round((have-len)*100)/100) + ' m' : '');
   info.style.color = (len > have) ? '#b02a2a' : '';
 }
@@ -4542,7 +4584,7 @@ function jrRenderFits(){
   const refs = Object.keys(jrFits);
   box.innerHTML = refs.map(r => {
     const s = stockState[r] || {etagere:0, tiroir:0};
-    const tot = (s.etagere|0) + (s.tiroir|0);
+    const tot = (s.etagere|0) + (s.tiroir|0) + jrBonus(r);
     const warn = jrFits[r] > tot ? ' <span style="color:#b02a2a;">⚠ stock ' + tot + '</span>' : ' <span style="color:var(--ink-soft);">(stock ' + tot + ')</span>';
     return `<div class="jr-fit"><span class="code">${jrEsc(r)}${warn}</span><button type="button" data-jr-adj="-1" data-ref="${escAttr(r)}">−</button><b style="min-width:20px; text-align:center;">${jrFits[r]}</b><button type="button" data-jr-adj="1" data-ref="${escAttr(r)}">+</button></div>`;
   }).join('') || '<p class="decomp-example" style="margin:8px 0 0;">Aucun raccord ajouté. Touchez une référence dans la liste pour l\'ajouter.</p>';
@@ -4561,7 +4603,7 @@ function jrRenderHist(){
     const hose = e.hose && e.hose.dn ? `Flexible DN${jrEsc(e.hose.dn)} — ${jrEsc(e.hose.len)} m` : '';
     return `<div class="jr-entry"><div class="jr-h"><span>${jrFmtDate(e.date)}</span><span>${jrEsc(e.atelier || '—')} · ${jrEsc(e.machine || '—')}</span></div>
       <div class="jr-d">${[hose, fits].filter(Boolean).join('<br>')}</div>${e.obs ? `<div class="jr-d" style="font-style:italic;">${jrEsc(e.obs)}</div>` : ''}
-      <button type="button" class="jr-del" data-jr-del="${escAttr(e.id)}">Supprimer et remettre en stock</button></div>`;
+      <button type="button" class="jr-del" style="color:var(--steel-dark); margin-right:6px;" data-jr-edit="${escAttr(e.id)}">✏️ Modifier</button><button type="button" class="jr-del" data-jr-del="${escAttr(e.id)}">Supprimer et remettre en stock</button></div>`;
   }).join('') : '<div class="empty-state">Aucun flexible enregistré.</div>';
 }
 function jrRenderTop(){
@@ -4589,8 +4631,10 @@ function jrSave(){
   const refs = Object.keys(jrFits);
   if(!dn && !refs.length){ msg.textContent = 'Rien à enregistrer : choisissez un flexible et/ou des raccords.'; msg.style.color = '#b02a2a'; return; }
   if(dn && !(len > 0)){ msg.textContent = 'Indiquez la longueur de flexible utilisée.'; msg.style.color = '#b02a2a'; return; }
+  let editIdx = -1;
+  if(jrEditId){ editIdx = journal.entries.findIndex(x => x.id === jrEditId); if(editIdx >= 0) jrRestore(journal.entries[editIdx]); }
   const entry = {
-    id: String(Date.now()),
+    id: editIdx >= 0 ? jrEditId : String(Date.now()),
     date: document.getElementById('jr-date').value || jrToday(),
     atelier: document.getElementById('jr-atelier').value.trim(),
     machine: document.getElementById('jr-machine').value.trim(),
@@ -4600,27 +4644,25 @@ function jrSave(){
   };
   const short = entry.fittings.filter(f => f.taken.manque > 0).map(f => f.ref + ' (' + f.taken.manque + ' non déduit)');
   if(dn){ HOSE_STATE[dn] = Math.round(Math.max(0, (HOSE_STATE[dn] || 0) - len) * 100) / 100; saveHoseStock(); }
-  journal.entries.push(entry);
+  const oldRefs = editIdx >= 0 ? (journal.entries[editIdx].fittings || []).map(x => x.ref) : [];
+  if(editIdx >= 0) journal.entries[editIdx] = entry; else journal.entries.push(entry);
   jrPersist(); saveStock();
-  jrRefreshStockViews(refs);
-  jrFits = {};
+  jrRefreshStockViews(refs.concat(oldRefs));
+  const wasEdit = editIdx >= 0;
+  jrFits = {}; jrEditId = null; jrSetEditUi(false);
   ['jr-hose-len','jr-search','jr-obs'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('jr-hose-dn').value = '';
   jrRenderPicker(); jrRenderFits(); jrRenderAll();
   msg.style.color = '';
-  msg.textContent = '✔ Enregistré, stock mis à jour.' + (short.length ? ' Stock insuffisant pour : ' + short.join(', ') + '.' : '');
+  msg.textContent = (wasEdit ? '✔ Modifications enregistrées, stock réajusté.' : '✔ Enregistré, stock mis à jour.') + (short.length ? ' Stock insuffisant pour : ' + short.join(', ') + '.' : '');
 }
 function jrDelete(id){
   const i = journal.entries.findIndex(e => e.id === id);
   if(i < 0) return;
   const e = journal.entries[i];
   if(!confirm('Supprimer cet enregistrement et remettre les pièces en stock ?')) return;
-  (e.fittings || []).forEach(f => {
-    const s = stockState[f.ref] || (stockState[f.ref] = {etagere:0, tiroir:0});
-    s.tiroir = (s.tiroir|0) + (f.taken ? f.taken.tiroir : 0);
-    s.etagere = (s.etagere|0) + (f.taken ? f.taken.etagere : 0);
-  });
-  if(e.hose && e.hose.dn){ HOSE_STATE[e.hose.dn] = Math.round(((HOSE_STATE[e.hose.dn] || 0) + (e.hose.taken != null ? e.hose.taken : e.hose.len)) * 100) / 100; saveHoseStock(); }
+  jrRestore(e);
+  if(jrEditId === id) jrResetForm();
   journal.entries.splice(i, 1);
   jrPersist(); saveStock();
   jrRefreshStockViews((e.fittings || []).map(f => f.ref));
@@ -4645,7 +4687,8 @@ function jrDelete(id){
   });
   document.getElementById('jr-save').addEventListener('click', jrSave);
   document.getElementById('jr-hist-q').addEventListener('input', jrRenderHist);
-  document.getElementById('jr-hist-list').addEventListener('click', ev => { const b = ev.target.closest('[data-jr-del]'); if(b) jrDelete(b.dataset.jrDel); });
+  document.getElementById('jr-hist-list').addEventListener('click', ev => { const b = ev.target.closest('[data-jr-del]'); if(b){ jrDelete(b.dataset.jrDel); return; } const m = ev.target.closest('[data-jr-edit]'); if(m) jrStartEdit(m.dataset.jrEdit); });
+  document.getElementById('jr-cancel').addEventListener('click', jrResetForm);
   document.getElementById('jr-order').addEventListener('click', () => { jrOrderDesc = !jrOrderDesc; jrRenderTop(); });
   document.getElementById('jr-copy').addEventListener('click', async () => {
     const t = journal.entries.slice().sort((a,b) => (b.date + b.id).localeCompare(a.date + a.id)).map(jrEntryText).join('\n');
